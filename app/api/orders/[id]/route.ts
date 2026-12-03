@@ -268,9 +268,7 @@ export async function PATCH(
       updatedByOwner: userId === order.userId,
     });
 
-    if (role === "USER") {
-      publishAdminOrdersChanged(previousStatus, order.status);
-    }
+    publishAdminOrdersChanged(previousStatus, order.status);
 
     return NextResponse.json(
       {
