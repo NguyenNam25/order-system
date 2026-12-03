@@ -3,7 +3,7 @@ import { ADMIN_ORDERS_CHANGED_EVENT, type AdminOrdersChangedEvent } from "@/inte
 
 export const ADMIN_ORDERS_CHANNEL = "admin:orders"
 
-type SSEClient = ReadableStreamDefaultController<Uint8Array>
+type SSEClient = (message: Uint8Array) => void
 
 const encoder = new TextEncoder()
 
@@ -38,22 +38,17 @@ class SSEManager {
             `event: ${event}\n` + `data: ${JSON.stringify(data)}\n\n`
         )
 
-        for (const controller of connections) {
-            try {controller.enqueue(message)}
-            catch {
-                this.unsubscribe(channel, controller);
-            }
-        }
+        for (const send of connections) send(message)
     }
 }
 
 const globalForSSE = globalThis as typeof globalThis & {
-    sseManager?: SSEManager
+    orderEventDispatcher?: SSEManager
 }
 
-export const sseManager = globalForSSE.sseManager ?? new SSEManager();
+export const sseManager = globalForSSE.orderEventDispatcher ?? new SSEManager();
 
-globalForSSE.sseManager = sseManager
+globalForSSE.orderEventDispatcher = sseManager
 
 export function publishAdminOrdersChanged(...statuses: AdminOrdersChangedEvent["statuses"]) {
     const event: AdminOrdersChangedEvent = { statuses };
