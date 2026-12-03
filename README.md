@@ -20,7 +20,11 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-## Learn More
+## Testing
+
+Run `npm test` for unit, API and browser tests. Use `npm run test:api`, `npm run test:ui`, or `npm run test:unit` to run one group. Setup, data isolation, coverage and report commands are documented in [tests/README.md](tests/README.md).
+
+## Next.js Resources
 
 To learn more about Next.js, take a look at the following resources:
 

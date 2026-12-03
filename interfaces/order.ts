@@ -1,5 +1,11 @@
-import { ProductDisplay } from "./product";
-import { User } from "./user";
+import type { ProductDisplay } from "./product";
+import type { User } from "./user";
+
+export const ADMIN_ORDERS_CHANGED_EVENT = "admin.orders.changed";
+
+export interface AdminOrdersChangedEvent {
+  statuses: Order["status"][];
+}
 
 export interface Order {
   id: number;

@@ -4,6 +4,7 @@ import { OrderStatus } from "@prisma/client";
 import { generateOrderCode } from "@/lib/generate-code";
 import { requireAdmin, requireUser } from "@/lib/auth";
 import { parseJsonObject } from "@/lib/parse-json-object";
+import { publishAdminOrdersChanged } from "@/lib/sse";
 
 const validOrderStatuses: OrderStatus[] = [
   "PENDING",
@@ -246,6 +247,10 @@ export async function POST(request: Request) {
 
       return order;
     });
+
+    if (authUser.role === "USER") {
+      publishAdminOrdersChanged(order.status);
+    }
 
     return NextResponse.json(
       {

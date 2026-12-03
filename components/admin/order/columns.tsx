@@ -71,13 +71,19 @@ export const getColumns = (showCancelRole = false) =>
             {items.map((item) => (
               <div key={item.id} className="flex items-center gap-3">
                 <div className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-border bg-muted/30">
-                  <Image
-                    src={item.product.images[0].imageUrl}
-                    alt={item.product.name}
-                    fill
-                    sizes="48px"
-                    className="object-contain p-1"
-                  />
+                  {item.product.images?.[0]?.imageUrl ? (
+                    <Image
+                      src={item.product.images[0].imageUrl}
+                      alt={item.product.name}
+                      fill
+                      sizes="48px"
+                      className="object-contain p-1"
+                    />
+                  ) : (
+                    <div className="flex size-full items-center justify-center text-center text-xs text-muted-foreground">
+                      Không có ảnh
+                    </div>
+                  )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 text-sm font-medium leading-5">

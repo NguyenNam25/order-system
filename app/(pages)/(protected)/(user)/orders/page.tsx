@@ -13,13 +13,15 @@ import useMyOrders from "@/hooks/orders/queries/useMyOrders";
 import useUpdateOrderStatus, {
   isOrderStatusConflictError,
 } from "@/hooks/orders/mutations/useUpdateOrderStatus";
+import { useOrderEvents } from "@/hooks/use-order-events";
 
 export default function Orders() {
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [openCancelled, setOpenCancelled] = useState(false);
   const [openReturned, setOpenReturned] = useState(false);
 
   const { data, isLoading, isError, refetch, isFetching } = useMyOrders();
+  useOrderEvents();
 
   const handleUpdateOrder = useUpdateOrderStatus();
 
@@ -28,18 +30,18 @@ export default function Orders() {
       case "CANCELLED":
         toast.success("Hủy đơn hàng thành công");
         setOpenCancelled(false);
-        setSelectedOrder(null);
+        setSelectedOrderId(null);
         break;
 
       case "RETURN_REQUESTED":
         toast.success("Đã gửi yêu cầu hoàn hàng");
         setOpenReturned(false);
-        setSelectedOrder(null);
+        setSelectedOrderId(null);
         break;
 
       case "COMPLETED":
         toast.success("Đã xác nhận nhận hàng");
-        setSelectedOrder(null);
+        setSelectedOrderId(null);
         break;
 
       default:
@@ -66,13 +68,15 @@ export default function Orders() {
       if (isOrderStatusConflictError(error)) {
         setOpenCancelled(false);
         setOpenReturned(false);
-        setSelectedOrder(null);
+        setSelectedOrderId(null);
       }
       return false;
     }
   };
 
   const orders = data ?? [];
+  const selectedOrder =
+    orders.find((order) => order.id === selectedOrderId) ?? null;
 
   return (
     <main className="min-h-screen bg-[#09090B] px-4 py-6 text-zinc-100 sm:px-6 sm:py-8 lg:px-10">
@@ -131,13 +135,16 @@ export default function Orders() {
             </Button>
           </div>
         ) : (
-          <OrderTabs orders={orders} onSelect={setSelectedOrder} />
+          <OrderTabs
+            orders={orders}
+            onSelect={({ id }) => setSelectedOrderId(id)}
+          />
         )}
 
         <OrderDetail
           order={selectedOrder}
           isPending={handleUpdateOrder.isPending}
-          onClose={() => setSelectedOrder(null)}
+          onClose={() => setSelectedOrderId(null)}
           onCancel={() => setOpenCancelled(true)}
           onReturn={() => setOpenReturned(true)}
           onCompleted={() => {

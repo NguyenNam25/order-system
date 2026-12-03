@@ -1,0 +1,44 @@
+[
+    {
+        "email": "admin@gmail.com",
+        "password": "t123456",
+        "role": "ADMIN",
+        "expected": "success",
+        "run": "yes"
+    },
+    {
+        "email": "test@gmail.com",
+        "password": "t123456789",
+        "role": "USER",
+        "expected": "success",
+        "run": "yes"
+    },
+    {
+        "email": "test@gmail.com",
+        "password": "",
+        "role": "USER",
+        "expected": "fail",
+        "run": "yes"
+    },
+    {
+        "email": "",
+        "password": "t123456789",
+        "role": "USER",
+        "expected": "fail",
+        "run": "yes"
+    },
+    {
+        "email": "admin1@gmail.com",
+        "password": "t123456789",
+        "role": "ADMIN",
+        "expected": "fail",
+        "run": "yes"
+    },
+    {
+        "email": "admin.gmail.com",
+        "password": "t123456",
+        "role": "ADMIN",
+        "expected": "invalid-email",
+        "run": "yes"
+    }
+]

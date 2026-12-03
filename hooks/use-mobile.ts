@@ -1,7 +1,7 @@
 import * as React from "react";
 
-const MOBILE_BREAKPOINT = 768;
-const QUERY = `(max-width: ${MOBILE_BREAKPOINT - 1}px)`;
+// Use the Tailwind lg width for the sidebar's compact mode.
+const QUERY = "(width < 64rem)";
 
 function subscribe(callback: () => void) {
   const mql = window.matchMedia(QUERY);

@@ -68,7 +68,7 @@ export async function PATCH(
         );
       }
       currentPassword = suppliedCurrentPassword;
-    }
+    } 
 
     const targetUser = await prisma.user.findUnique({
       where: { id: userId },
@@ -133,3 +133,4 @@ export async function PATCH(
     );
   }
 }
+  

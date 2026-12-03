@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin, requireUser } from "@/lib/auth";
 import { Prisma } from "@prisma/client";
 import { parseJsonObject } from "@/lib/parse-json-object";
+import { publishAdminOrdersChanged, sseManager } from "@/lib/sse";
 
 const validStatuses = [
   "PENDING",
@@ -117,7 +118,7 @@ export async function PATCH(
       );
     }
 
-    const order = await prisma.$transaction(async (tx) => {
+    const { order, previousStatus } = await prisma.$transaction(async (tx) => {
       const currentOrder = await tx.order.findUnique({
         where: {
           id: orderId,
@@ -250,7 +251,7 @@ export async function PATCH(
         }
       }
 
-      return tx.order.findUniqueOrThrow({
+      const order = await tx.order.findUniqueOrThrow({
         where: {
           id: orderId,
         },
@@ -258,7 +259,18 @@ export async function PATCH(
           items: true,
         },
       });
+      return { order, previousStatus: expectedStatus };
     });
+
+    sseManager.publish(String(order.userId), "order.updated", {
+      orderId: order.id,
+      status: order.status,
+      updatedByOwner: userId === order.userId,
+    });
+
+    if (role === "USER") {
+      publishAdminOrdersChanged(previousStatus, order.status);
+    }
 
     return NextResponse.json(
       {

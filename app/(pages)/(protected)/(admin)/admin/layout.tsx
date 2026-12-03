@@ -1,5 +1,6 @@
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout-components/AppSideBar";
+import { AdminOrderEvents } from "@/components/admin/order/AdminOrderEvents";
 
 export default function PageLayout({
   children,
@@ -9,6 +10,7 @@ export default function PageLayout({
   return (
     <>
       <SidebarProvider>
+        <AdminOrderEvents />
         <AppSidebar />
         <main className="w-full">
           <SidebarTrigger />
