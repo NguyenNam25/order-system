@@ -9,6 +9,11 @@ export async function GET(request: Request) {
 
   if (response) return response;
 
+  const expectedAccount = new URL(request.url).searchParams.get("account");
+  if (expectedAccount !== null && expectedAccount !== `${authUser.id}:${authUser.role}`) {
+    return new Response(null, { status: 204 });
+  }
+
   const channels = [String(authUser.id)];
   if (authUser.role === "ADMIN") channels.push(ADMIN_ORDERS_CHANNEL);
 

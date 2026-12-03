@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { useQueryClient, type QueryFilters } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useAuth } from "@/components/auth/AuthContext";
+import { subscribeOrderEvents } from "@/lib/order-event-connection";
 import {
   ADMIN_ORDERS_CHANGED_EVENT,
   type AdminOrdersChangedEvent,
@@ -10,14 +12,11 @@ import {
 
 export function useOrderEvents(audience: "customer" | "admin" = "customer") {
   const queryClient = useQueryClient();
+  const { currentUser } = useAuth();
+  const accountKey = currentUser ? `${currentUser.id}:${currentUser.role}` : null;
 
   useEffect(() => {
-    const eventSource = new EventSource("/api/events");
-    const closeConnection = () => eventSource.close();
-
-    eventSource.onerror = () => {
-      console.log("SSE connection error");
-    };
+    if (!accountKey) return;
 
     if (audience === "admin") {
       const refreshAdminOrders = async (
@@ -37,41 +36,25 @@ export function useOrderEvents(audience: "customer" | "admin" = "customer") {
         await queryClient.invalidateQueries(filters);
       };
 
-      eventSource.onopen = () => void refreshAdminOrders();
-      eventSource.addEventListener(ADMIN_ORDERS_CHANGED_EVENT, (event) => {
-        const { statuses } = JSON.parse(event.data) as AdminOrdersChangedEvent;
-        void refreshAdminOrders(statuses);
+      return subscribeOrderEvents(accountKey, (type, payload) => {
+        if (type === "open") {
+          void refreshAdminOrders();
+        } else if (type === ADMIN_ORDERS_CHANGED_EVENT) {
+          const { statuses } = JSON.parse(payload) as AdminOrdersChangedEvent;
+          void refreshAdminOrders(statuses);
+        }
       });
-
-      return closeConnection;
     }
 
-    eventSource.onopen = () => {
-      console.log("SSE connected");
-
-      // Đồng bộ dữ liệu khi kết nối hoặc reconnect
-      queryClient.invalidateQueries({
-        queryKey: ["orders"],
-      });
-    };
-
-    eventSource.addEventListener(
-      "order.updated",
-      (event) => {
-        const data = JSON.parse(event.data) as { updatedByOwner?: boolean };
-
-        console.log("Order updated:", data);
-
-        if (!data.updatedByOwner) {
+    return subscribeOrderEvents(accountKey, (type, payload) => {
+      if (type === ADMIN_ORDERS_CHANGED_EVENT) return;
+      if (type === "order.updated") {
+        const { updatedByOwner } = JSON.parse(payload) as { updatedByOwner?: boolean };
+        if (!updatedByOwner) {
           toast.success("Trạng thái đơn hàng đã được cập nhật");
         }
-
-        queryClient.invalidateQueries({
-          queryKey: ["orders"],
-        });
       }
-    );
-
-    return closeConnection;
-  }, [audience, queryClient]);
+      void queryClient.invalidateQueries({ queryKey: ["orders"] });
+    });
+  }, [audience, accountKey, queryClient]);
 }
