@@ -1,6 +1,7 @@
 import { ADMIN_ORDERS_CHANGED_EVENT } from "@/interfaces/order";
 
-type OrderEventType = "open" | "order.updated" | typeof ADMIN_ORDERS_CHANGED_EVENT;
+const orderEvents = ["order.updated", "order.deleted", ADMIN_ORDERS_CHANGED_EVENT] as const;
+type OrderEventType = "open" | (typeof orderEvents)[number];
 type OrderEventListener = (type: OrderEventType, data: string) => void;
 
 export function subscribeOrderEvents(accountKey: string, onEvent: OrderEventListener) {
@@ -34,7 +35,7 @@ export function subscribeOrderEvents(accountKey: string, onEvent: OrderEventList
             source.onerror = () => {
               if (source.readyState === EventSource.CLOSED) scheduleRetry();
             };
-            for (const type of ["order.updated", ADMIN_ORDERS_CHANGED_EVENT] as const) {
+            for (const type of orderEvents) {
               source.addEventListener(type, (event) => forward(type, event.data));
             }
           }

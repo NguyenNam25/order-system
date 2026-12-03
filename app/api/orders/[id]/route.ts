@@ -383,7 +383,7 @@ export async function DELETE(
       );
     }
 
-    await prisma.$transaction(async (tx) => {
+    const deletedOrder = await prisma.$transaction(async (tx) => {
       // Serialize deletion with status changes so inventory is restored from
       // the final persisted status, and a concurrent PATCH cannot overwrite it.
       const lockedOrders = await tx.$queryRaw<Array<{ id: number }>>`
@@ -430,12 +430,16 @@ export async function DELETE(
         },
       });
 
-      await tx.order.delete({
+      return tx.order.delete({
         where: {
           id: orderId,
         },
+        select: { userId: true, status: true },
       });
     });
+
+    sseManager.publish(String(deletedOrder.userId), "order.deleted", { orderId });
+    publishAdminOrdersChanged(deletedOrder.status);
 
     return NextResponse.json(
       {
