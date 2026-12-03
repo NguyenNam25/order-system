@@ -17,18 +17,52 @@ export function subscribeOrderEvents(accountKey: string, onEvent: OrderEventList
         // The browser grants this lock to only one subscribing tab at a time.
         await navigator.locks.request(name, { signal }, async () => {
           if (signal.aborted) return;
-          const source = new EventSource(`/api/events?account=${encodeURIComponent(accountKey)}`);
+          let source: EventSource;
+          let timer: number | undefined;
+          let delay = 1000;
           const forward = (type: OrderEventType, payload: string) => {
             if (signal.aborted) return;
             channel.postMessage({ type, payload });
             onEvent(type, payload);
           };
-          source.onopen = () => forward("open", "");
-          for (const type of ["order.updated", ADMIN_ORDERS_CHANGED_EVENT] as const) {
-            source.addEventListener(type, (event) => forward(type, event.data));
+          function openStream() {
+            source = new EventSource(`/api/events?account=${encodeURIComponent(accountKey)}`);
+            source.onopen = () => {
+              delay = 1000;
+              forward("open", "");
+            };
+            source.onerror = () => {
+              if (source.readyState === EventSource.CLOSED) scheduleRetry();
+            };
+            for (const type of ["order.updated", ADMIN_ORDERS_CHANGED_EVENT] as const) {
+              source.addEventListener(type, (event) => forward(type, event.data));
+            }
           }
+
+          function scheduleRetry() {
+            if (signal.aborted || timer !== undefined) return;
+            timer = window.setTimeout(async () => {
+              timer = undefined;
+              // EventSource hides the HTTP status. Check the session before reopening.
+              try {
+                const response = await fetch("/api/me", { signal, cache: "no-store" });
+                if (response.status === 401 || response.status === 403) return;
+                if (!response.ok) return scheduleRetry();
+                const { user } = await response.json();
+                if (!signal.aborted && user && `${user.id}:${user.role}` === accountKey) {
+                  openStream();
+                }
+              } catch {
+                scheduleRetry();
+              }
+            }, delay);
+            delay = Math.min(delay * 2, 30_000);
+          }
+
+          openStream();
           await new Promise<void>((resolve) => {
             signal.addEventListener("abort", () => {
+              window.clearTimeout(timer);
               source.close();
               resolve();
             }, { once: true });
